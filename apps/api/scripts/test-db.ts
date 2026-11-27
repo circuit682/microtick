@@ -2,11 +2,10 @@ import { config } from "dotenv";
 
 config({
   path: ".env.sandbox",
+  override: true,
 });
 
 async function main() {
-  console.log("DATABASE_URL =", process.env.DATABASE_URL);
-
   const { prisma } = await import(
     "../src/infrastructure/database/prisma.js"
   );
