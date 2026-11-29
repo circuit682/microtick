@@ -23,3 +23,6 @@ Thumbs.db
 
 # pnpm
 .pnpm-store/
+
+# AI-assisted engineering execution reports
+/docs/reports/
