@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { PhoneNumber } from "@domain";
+import { ErrorCode, ValidationError } from "@shared";
 
 const INVALID_MESSAGE = "Phone number must be a valid Kenyan mobile number.";
 
@@ -43,8 +44,23 @@ describe("PhoneNumber", () => {
       ["0254712345678", "a leading zero before the country code"],
       ["254+712345678", "a plus sign in the middle"],
       ["++254712345678", "a doubled plus sign"],
+      ["+712345678", "a plus sign without the Kenyan country code"],
+      ["+0712345678", "a plus sign before a local number"],
+      ["00712345678", "a 00 prefix without the Kenyan country code"],
+      ["+00254712345678", "combined plus and 00 prefixes"],
     ])("rejects %j (%s)", (input) => {
       expect(() => PhoneNumber.create(input)).toThrow(INVALID_MESSAGE);
+
+      let error: unknown;
+      try {
+        PhoneNumber.create(input);
+      } catch (caught) {
+        error = caught;
+      }
+
+      expect(error).toBeInstanceOf(ValidationError);
+      expect(error).toHaveProperty("code", ErrorCode.PHONE_NUMBER_INVALID);
+      expect(error).toHaveProperty("message", INVALID_MESSAGE);
     });
   });
 

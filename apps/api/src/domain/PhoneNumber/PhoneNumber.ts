@@ -20,8 +20,8 @@ export class PhoneNumber {
   }
 
   // Returns the nine-digit national number, or null when the input is not a
-  // Kenyan mobile number. Spaces and hyphens are ignored; a single leading
-  // "+" is allowed.
+  // Kenyan mobile number. Spaces and hyphens are ignored; international
+  // prefixes must include the Kenyan country code.
   private static toNationalNumber(input: string): string | null {
     const compact = input.trim().replace(/[\s-]/g, "");
     const match = /^\+?(\d+)$/.exec(compact);
@@ -32,7 +32,15 @@ export class PhoneNumber {
 
     let digits = match[1] as string;
 
+    if (compact.startsWith("+") && !digits.startsWith(COUNTRY_CODE)) {
+      return null;
+    }
+
     if (digits.startsWith("00")) {
+      if (!digits.startsWith(`00${COUNTRY_CODE}`)) {
+        return null;
+      }
+
       digits = digits.slice(2);
     }
 
