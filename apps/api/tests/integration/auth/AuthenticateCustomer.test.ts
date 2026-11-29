@@ -30,7 +30,7 @@ describe("Customer authentication", () => {
     const customer = await prisma.customer.create({
       data: {
         id: "customer-auth-001",
-        phoneNumber: "0712345678",
+        phoneNumber: "254712345678",
       },
     });
 
@@ -107,7 +107,7 @@ describe("Customer authentication", () => {
     const customer = await prisma.customer.create({
       data: {
         id: "customer-auth-002",
-        phoneNumber: "0798765432",
+        phoneNumber: "254798765432",
       },
     });
 

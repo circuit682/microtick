@@ -57,7 +57,7 @@ describe("POST /payments/purchase", () => {
     const customer = await prisma.customer.create({
       data: {
         id: "customer-payment-001",
-        phoneNumber: "0712345678",
+        phoneNumber: "254712345678",
       },
     });
 

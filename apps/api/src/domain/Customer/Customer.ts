@@ -1,4 +1,7 @@
 import { ErrorCode, ValidationError } from "@shared";
+import { PhoneNumber } from "../PhoneNumber/index.js";
+
+const INVALID_PHONE_NUMBER_MESSAGE = "Customer phone number cannot be empty.";
 
 export interface CustomerProps {
   id: string;
@@ -10,7 +13,6 @@ export class Customer {
 
   static create(props: CustomerProps): Customer {
     const id = props.id.trim();
-    const phoneNumber = props.phoneNumber.trim();
 
     if (id.length === 0) {
       throw new ValidationError(
@@ -19,21 +21,41 @@ export class Customer {
       );
     }
 
-    if (phoneNumber.length === 0) {
-      throw new ValidationError(
-        ErrorCode.CUSTOMER_INVALID_PHONE_NUMBER,
-        "Customer phone number cannot be empty.",
-      );
-    }
-
     return new Customer({
       id,
-      phoneNumber,
+      phoneNumber: Customer.toCanonicalPhoneNumber(props.phoneNumber),
     });
   }
 
   static reconstitute(props: CustomerProps): Customer {
+    const phoneNumber = Customer.toCanonicalPhoneNumber(props.phoneNumber);
+
+    if (phoneNumber !== props.phoneNumber) {
+      throw new ValidationError(
+        ErrorCode.CUSTOMER_INVALID_PHONE_NUMBER,
+        INVALID_PHONE_NUMBER_MESSAGE,
+      );
+    }
+
     return new Customer(props);
+  }
+
+  private static toCanonicalPhoneNumber(phoneNumber: string): string {
+    try {
+      return PhoneNumber.create(phoneNumber).value;
+    } catch (error) {
+      if (
+        error instanceof ValidationError &&
+        error.code === ErrorCode.PHONE_NUMBER_INVALID
+      ) {
+        throw new ValidationError(
+          ErrorCode.CUSTOMER_INVALID_PHONE_NUMBER,
+          INVALID_PHONE_NUMBER_MESSAGE,
+        );
+      }
+
+      throw error;
+    }
   }
 
   get id(): string {

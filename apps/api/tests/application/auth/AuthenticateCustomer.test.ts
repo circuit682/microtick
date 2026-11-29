@@ -28,7 +28,7 @@ describe("AuthenticateCustomer", () => {
 
       const otpVerificationService: OtpVerificationService = {
         verify: async (phoneNumber, code) => {
-          return phoneNumber === "0712345678" && code === "123456";
+          return phoneNumber === "254712345678" && code === "123456";
         },
       };
 

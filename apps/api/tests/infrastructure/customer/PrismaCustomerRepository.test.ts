@@ -70,7 +70,7 @@ describe("PrismaCustomerRepository", () => {
 
     const updated = Customer.reconstitute({
       id: customer.id,
-      phoneNumber: "0745678901",
+      phoneNumber: "254745678901",
     });
 
     await repository.save(updated);
@@ -78,6 +78,6 @@ describe("PrismaCustomerRepository", () => {
     const stored = await repository.findById(customer.id);
 
     expect(stored).not.toBeNull();
-    expect(stored?.phoneNumber).toBe("0745678901");
+    expect(stored?.phoneNumber).toBe("254745678901");
   });
 });

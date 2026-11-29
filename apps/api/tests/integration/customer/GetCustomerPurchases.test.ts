@@ -69,7 +69,7 @@ describe("GET /customers/:customerId/purchases", () => {
     const customer = await prisma.customer.create({
       data: {
         id: "customer-purchases-001",
-        phoneNumber: "0712345678",
+        phoneNumber: "254712345678",
       },
     });
 
@@ -158,7 +158,7 @@ describe("GET /customers/:customerId/purchases", () => {
     const customer = await prisma.customer.create({
       data: {
         id: "customer-purchases-002",
-        phoneNumber: "0798765432",
+        phoneNumber: "254798765432",
       },
     });
 
@@ -213,7 +213,7 @@ describe("GET /customers/:customerId/purchases", () => {
     const customer = await prisma.customer.create({
       data: {
         id: "customer-purchases-003",
-        phoneNumber: "0700000009",
+        phoneNumber: "254700000009",
       },
     });
 
