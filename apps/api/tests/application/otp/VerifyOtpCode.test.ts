@@ -1,11 +1,27 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { OtpChallenge } from "@application/ports/OtpChallengeRepository.js";
 import type { OtpChallengeRepository } from "@application/ports/OtpChallengeRepository.js";
 import type { OtpCodeHasher } from "@application/ports/OtpCodeHasher.js";
 import { VerifyOtpCode } from "@application/otp/VerifyOtpCode.js";
+import { OtpChallenge, PhoneNumber } from "@domain";
 
 describe("VerifyOtpCode", () => {
+  function createChallenge(
+    id: string,
+    phoneNumber: string,
+    expiresAt: Date,
+    consumedAt: Date | null = null,
+  ): OtpChallenge {
+    const challenge = OtpChallenge.create({
+      id,
+      phoneNumber: PhoneNumber.create(phoneNumber),
+      codeHash: "stored-hash",
+      expiresAt,
+    });
+
+    return consumedAt ? challenge.consume(consumedAt) : challenge;
+  }
+
   function createRepository(
     challenge: OtpChallenge | null,
   ): OtpChallengeRepository & { save: ReturnType<typeof vi.fn> } {
@@ -24,12 +40,11 @@ describe("VerifyOtpCode", () => {
   }
 
   it("should verify a valid OTP code", async () => {
-    const challenge = {
-      id: "challenge-001",
-      phoneNumber: "0712345678",
-      codeHash: "stored-hash",
-      expiresAt: new Date("2026-08-16T19:00:00Z"),
-    };
+    const challenge = createChallenge(
+      "challenge-001",
+      "254712345678",
+      new Date("2026-08-16T19:00:00Z"),
+    );
 
     const service = new VerifyOtpCode(
       createRepository(challenge),
@@ -38,7 +53,7 @@ describe("VerifyOtpCode", () => {
 
     const result = await service.execute({
       challengeId: challenge.id,
-      phoneNumber: challenge.phoneNumber,
+      phoneNumber: PhoneNumber.create("0712345678"),
       code: "123456",
       now: new Date("2026-08-16T18:55:00Z"),
     });
@@ -54,7 +69,7 @@ describe("VerifyOtpCode", () => {
 
     const result = await service.execute({
       challengeId: "missing-challenge",
-      phoneNumber: "0712345678",
+      phoneNumber: PhoneNumber.create("0712345678"),
       code: "123456",
       now: new Date("2026-08-16T18:55:00Z"),
     });
@@ -63,12 +78,11 @@ describe("VerifyOtpCode", () => {
   });
 
   it("should reject an expired OTP challenge", async () => {
-    const challenge = {
-      id: "challenge-002",
-      phoneNumber: "0712345678",
-      codeHash: "stored-hash",
-      expiresAt: new Date("2026-08-16T18:50:00Z"),
-    };
+    const challenge = createChallenge(
+      "challenge-002",
+      "254712345678",
+      new Date("2026-08-16T18:50:00Z"),
+    );
 
     const service = new VerifyOtpCode(
       createRepository(challenge),
@@ -86,12 +100,11 @@ describe("VerifyOtpCode", () => {
   });
 
   it("should reject a challenge when the phone number does not match", async () => {
-    const challenge = {
-      id: "challenge-003",
-      phoneNumber: "0712345678",
-      codeHash: "stored-hash",
-      expiresAt: new Date("2026-08-16T19:00:00Z"),
-    };
+    const challenge = createChallenge(
+      "challenge-003",
+      "254712345678",
+      new Date("2026-08-16T19:00:00Z"),
+    );
 
     const service = new VerifyOtpCode(
       createRepository(challenge),
@@ -100,7 +113,7 @@ describe("VerifyOtpCode", () => {
 
     const result = await service.execute({
       challengeId: challenge.id,
-      phoneNumber: "0799999999",
+      phoneNumber: PhoneNumber.create("0799999999"),
       code: "123456",
       now: new Date("2026-08-16T18:55:00Z"),
     });
@@ -109,12 +122,11 @@ describe("VerifyOtpCode", () => {
   });
 
   it("should reject an incorrect OTP code", async () => {
-    const challenge = {
-      id: "challenge-004",
-      phoneNumber: "0712345678",
-      codeHash: "stored-hash",
-      expiresAt: new Date("2026-08-16T19:00:00Z"),
-    };
+    const challenge = createChallenge(
+      "challenge-004",
+      "254712345678",
+      new Date("2026-08-16T19:00:00Z"),
+    );
 
     const service = new VerifyOtpCode(
       createRepository(challenge),
@@ -132,12 +144,11 @@ describe("VerifyOtpCode", () => {
   });
 
   it("should reject the code exactly at the challenge expiration time", async () => {
-    const challenge = {
-      id: "challenge-005",
-      phoneNumber: "0712345678",
-      codeHash: "stored-hash",
-      expiresAt: new Date("2026-08-16T19:00:00Z"),
-    };
+    const challenge = createChallenge(
+      "challenge-005",
+      "254712345678",
+      new Date("2026-08-16T19:00:00Z"),
+    );
 
     const service = new VerifyOtpCode(
       createRepository(challenge),
@@ -155,13 +166,12 @@ describe("VerifyOtpCode", () => {
   });
 
   it("should reject a challenge that has already been consumed, even with the correct code", async () => {
-    const challenge = {
-      id: "challenge-006",
-      phoneNumber: "0712345678",
-      codeHash: "stored-hash",
-      expiresAt: new Date("2026-08-16T19:00:00Z"),
-      consumedAt: new Date("2026-08-16T18:50:00Z"),
-    };
+    const challenge = createChallenge(
+      "challenge-006",
+      "254712345678",
+      new Date("2026-08-16T19:00:00Z"),
+      new Date("2026-08-16T18:50:00Z"),
+    );
 
     const repository = createRepository(challenge);
 
@@ -179,12 +189,11 @@ describe("VerifyOtpCode", () => {
   });
 
   it("should mark the challenge as consumed after a successful verification", async () => {
-    const challenge = {
-      id: "challenge-007",
-      phoneNumber: "0712345678",
-      codeHash: "stored-hash",
-      expiresAt: new Date("2026-08-16T19:00:00Z"),
-    };
+    const challenge = createChallenge(
+      "challenge-007",
+      "254712345678",
+      new Date("2026-08-16T19:00:00Z"),
+    );
 
     const repository = createRepository(challenge);
 
@@ -200,9 +209,11 @@ describe("VerifyOtpCode", () => {
     });
 
     expect(result).toBe(true);
-    expect(repository.save).toHaveBeenCalledWith({
-      ...challenge,
-      consumedAt: now,
-    });
+    const savedChallenge = repository.save.mock.calls[0]?.[0] as OtpChallenge;
+    expect(savedChallenge?.consumedAt).toEqual(now);
+    expect(savedChallenge?.phoneNumber.equals(challenge.phoneNumber)).toBe(true);
+    expect(savedChallenge?.codeHash).toBe(challenge.codeHash);
+    expect(savedChallenge?.expiresAt).toEqual(challenge.expiresAt);
+    expect(challenge.consumedAt).toBeNull();
   });
 });

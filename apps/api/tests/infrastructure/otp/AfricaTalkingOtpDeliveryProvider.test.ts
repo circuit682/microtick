@@ -36,7 +36,7 @@ describe("AfricaTalkingOtpDeliveryProvider", () => {
     );
 
     await provider.send(
-      "+254712345678",
+      "254712345678",
       "Your MicroTick verification code is: 123456",
     );
 
@@ -78,7 +78,7 @@ describe("AfricaTalkingOtpDeliveryProvider", () => {
     );
 
     await provider.send(
-      "+254712345678",
+      "254712345678",
       "Your MicroTick verification code is: 123456",
     );
 
@@ -110,7 +110,7 @@ describe("AfricaTalkingOtpDeliveryProvider", () => {
 
     await expect(
       provider.send(
-        "+254712345678",
+        "254712345678",
         "Your MicroTick verification code is: 123456",
       ),
     ).rejects.toThrow("Africa's Talking OTP delivery failed: Failed");
@@ -134,7 +134,7 @@ describe("AfricaTalkingOtpDeliveryProvider", () => {
 
     await expect(
       provider.send(
-        "+254712345678",
+        "254712345678",
         "Your MicroTick verification code is: 123456",
       ),
     ).rejects.toThrow("Africa's Talking returned no SMS recipient result.");
@@ -156,7 +156,7 @@ describe("AfricaTalkingOtpDeliveryProvider", () => {
 
     await expect(
       provider.send(
-        "+254712345678",
+        "254712345678",
         "Your MicroTick verification code is: 123456",
       ),
     ).rejects.toThrow("Africa's Talking unavailable.");

@@ -1,10 +1,6 @@
-export interface OtpChallenge {
-  id: string;
-  phoneNumber: string;
-  codeHash: string;
-  expiresAt: Date;
-  consumedAt?: Date | null;
-}
+import type { OtpChallenge } from "@domain";
+
+export type { OtpChallenge };
 
 export interface OtpChallengeRepository {
   save(challenge: OtpChallenge): Promise<void>;

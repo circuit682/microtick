@@ -1,9 +1,10 @@
 import type { OtpChallengeRepository } from "@application/ports/OtpChallengeRepository.js";
 import type { OtpCodeHasher } from "@application/ports/OtpCodeHasher.js";
+import type { PhoneNumber } from "@domain";
 
 export interface VerifyOtpCodeCommand {
   challengeId: string;
-  phoneNumber: string;
+  phoneNumber: PhoneNumber;
   code: string;
   now: Date;
 }
@@ -31,7 +32,7 @@ export class VerifyOtpCode implements VerifyOtpCodeUseCase {
       return false;
     }
 
-    if (challenge.phoneNumber !== command.phoneNumber) {
+    if (!challenge.phoneNumber.equals(command.phoneNumber)) {
       return false;
     }
 
@@ -49,10 +50,7 @@ export class VerifyOtpCode implements VerifyOtpCodeUseCase {
       return false;
     }
 
-    await this.challengeRepository.save({
-      ...challenge,
-      consumedAt: command.now,
-    });
+    await this.challengeRepository.save(challenge.consume(command.now));
 
     return true;
   }

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { VerifyOtpCodeController } from "@http/otp/controller/VerifyOtpCodeController.js";
 import type { VerifyOtpCode } from "@application/otp/VerifyOtpCode.js";
+import { PhoneNumber } from "@domain";
 
 describe("VerifyOtpCodeController", () => {
   it.each([true, false])(
@@ -15,7 +16,7 @@ describe("VerifyOtpCodeController", () => {
       try {
         const receivedCommands: {
           challengeId: string;
-          phoneNumber: string;
+          phoneNumber: PhoneNumber;
           code: string;
           now: Date;
         }[] = [];
@@ -24,7 +25,7 @@ describe("VerifyOtpCodeController", () => {
           execute: vi.fn(
             async (command: {
               challengeId: string;
-              phoneNumber: string;
+              phoneNumber: PhoneNumber;
               code: string;
               now: Date;
             }) => {
@@ -53,7 +54,7 @@ describe("VerifyOtpCodeController", () => {
         expect(receivedCommands).toEqual([
           {
             challengeId: "challenge-001",
-            phoneNumber: "0712345678",
+            phoneNumber: PhoneNumber.create("254712345678"),
             code: "123456",
             now,
           },
@@ -89,6 +90,29 @@ describe("VerifyOtpCodeController", () => {
         reply as never,
       ),
     ).rejects.toThrow();
+
+    expect(verifyOtpCode.execute).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed phone input before invoking verification", async () => {
+    const verifyOtpCode = {
+      execute: vi.fn(),
+    } as unknown as VerifyOtpCode;
+
+    await expect(
+      new VerifyOtpCodeController(verifyOtpCode).handle(
+        {
+          body: {
+            challengeId: "challenge-001",
+            phoneNumber: "not-a-phone",
+            code: "123456",
+          },
+        } as never,
+        { code: vi.fn().mockReturnThis(), send: vi.fn() } as never,
+      ),
+    ).rejects.toMatchObject({
+      code: "PHONE_NUMBER_INVALID",
+    });
 
     expect(verifyOtpCode.execute).not.toHaveBeenCalled();
   });

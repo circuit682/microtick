@@ -21,12 +21,12 @@ describe("OtpDeliveryService", () => {
     const service = new OtpDeliveryService(provider);
 
     await service.send({
-      phoneNumber: "0712345678",
+      phoneNumber: "254712345678",
       code: "123456",
     });
 
     expect(sent).toHaveLength(1);
-    expect(sent[0]?.phoneNumber).toBe("0712345678");
+    expect(sent[0]?.phoneNumber).toBe("254712345678");
     expect(sent[0]?.message).toContain("123456");
   });
 
@@ -42,7 +42,7 @@ describe("OtpDeliveryService", () => {
     const service = new OtpDeliveryService(provider);
 
     await service.send({
-      phoneNumber: "0712345678",
+      phoneNumber: "254712345678",
       code: "654321",
     });
 
@@ -61,7 +61,7 @@ describe("OtpDeliveryService", () => {
 
     await expect(
       service.send({
-        phoneNumber: "0712345678",
+        phoneNumber: "254712345678",
         code: "123456",
       }),
     ).rejects.toThrow("OTP delivery failed.");

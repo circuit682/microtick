@@ -51,7 +51,7 @@ export class AfricaTalkingOtpDeliveryProvider implements OtpDeliveryProvider {
 
   async send(phoneNumber: string, message: string): Promise<void> {
     const response = await this.sms.send({
-      to: [phoneNumber],
+      to: [`+${phoneNumber}`],
       message,
       ...(this.options.senderId ? { from: this.options.senderId } : {}),
     });

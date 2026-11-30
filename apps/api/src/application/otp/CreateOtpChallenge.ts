@@ -2,6 +2,7 @@ import type { OtpChallengeRepository } from "@application/ports/OtpChallengeRepo
 import type { OtpCodeGenerator } from "@application/ports/OtpCodeGenerator.js";
 import type { OtpCodeHasher } from "@application/ports/OtpCodeHasher.js";
 
+import { OtpChallenge, PhoneNumber } from "@domain";
 import type { IdentifierGenerator } from "@shared";
 
 export interface CreateOtpChallengeCommand {
@@ -34,21 +35,24 @@ export class CreateOtpChallenge implements CreateOtpChallengeUseCase {
   async execute(
     command: CreateOtpChallengeCommand,
   ): Promise<CreateOtpChallengeResult> {
+    const phoneNumber = PhoneNumber.create(command.phoneNumber);
     const challengeId = this.identifierGenerator.generate();
     const code = this.codeGenerator.generate();
 
     const codeHash = this.codeHasher.hash(challengeId, code);
 
-    await this.challengeRepository.save({
+    const challenge = OtpChallenge.create({
       id: challengeId,
-      phoneNumber: command.phoneNumber,
+      phoneNumber,
       codeHash,
       expiresAt: command.expiresAt,
     });
 
+    await this.challengeRepository.save(challenge);
+
     return {
       challengeId,
-      phoneNumber: command.phoneNumber,
+      phoneNumber: phoneNumber.value,
       code,
       expiresAt: command.expiresAt,
     };

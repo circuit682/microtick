@@ -1,4 +1,4 @@
-import type { Customer } from "@domain";
+import { PhoneNumber, type Customer } from "@domain";
 
 import type { CustomerRepository } from "@application/ports/CustomerRepository.js";
 import type { OtpVerificationService } from "@application/ports/OtpVerificationService.js";
@@ -39,8 +39,9 @@ export class AuthenticateCustomer implements AuthenticateCustomerUseCase {
   async execute(
     command: AuthenticateCustomerCommand,
   ): Promise<AuthenticateCustomerResult> {
+    const phoneNumber = PhoneNumber.create(command.phoneNumber);
     const verified = await this.otpVerificationService.verify(
-      command.phoneNumber,
+      phoneNumber,
       command.verificationCode,
     );
 
@@ -52,7 +53,7 @@ export class AuthenticateCustomer implements AuthenticateCustomerUseCase {
     }
 
     const customer = await this.customerRepository.findByPhoneNumber(
-      command.phoneNumber,
+      phoneNumber.value,
     );
 
     if (customer === null) {

@@ -18,7 +18,7 @@ export class InMemoryOtpChallengeRepository implements OtpChallengeRepository {
     phoneNumber: string,
   ): Promise<OtpChallenge | null> {
     const matches = [...this.challenges.values()].filter(
-      (challenge) => challenge.phoneNumber === phoneNumber,
+      (challenge) => challenge.phoneNumber.value === phoneNumber,
     );
 
     if (matches.length === 0) {

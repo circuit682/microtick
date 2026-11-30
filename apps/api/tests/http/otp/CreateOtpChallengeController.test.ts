@@ -28,7 +28,7 @@ describe("CreateOtpChallengeController", () => {
             receivedCommands.push(command);
             return {
               challengeId: "challenge-001",
-              phoneNumber: command.phoneNumber,
+              phoneNumber: "254712345678",
               code: "123456",
               expiresAt: command.expiresAt,
             };
@@ -67,7 +67,7 @@ describe("CreateOtpChallengeController", () => {
 
       expect(sentDeliveries).toEqual([
         {
-          phoneNumber: "0712345678",
+          phoneNumber: "254712345678",
           code: "123456",
         },
       ]);
@@ -75,7 +75,7 @@ describe("CreateOtpChallengeController", () => {
       expect(reply.code).toHaveBeenCalledWith(201);
       expect(reply.send).toHaveBeenCalledWith({
         challengeId: "challenge-001",
-        phoneNumber: "0712345678",
+        phoneNumber: "254712345678",
         expiresAt: new Date("2026-09-14T10:05:00Z"),
       });
 

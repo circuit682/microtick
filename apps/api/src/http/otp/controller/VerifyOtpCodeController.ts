@@ -4,6 +4,7 @@ import type { VerifyOtpCode } from "@application/otp/VerifyOtpCode.js";
 
 import type { VerifyOtpCodeResponse } from "../dto/VerifyOtpCodeResponse.types.js";
 import { verifyOtpCodeSchema } from "../schema/VerifyOtpCode.js";
+import { PhoneNumber } from "@domain";
 
 interface VerifyOtpCodeRequest {
   Body: {
@@ -21,10 +22,11 @@ export class VerifyOtpCodeController {
     reply: FastifyReply,
   ): Promise<void> {
     const body = verifyOtpCodeSchema.parse(request.body);
+    const phoneNumber = PhoneNumber.create(body.phoneNumber);
 
     const verified = await this.verifyOtpCode.execute({
       challengeId: body.challengeId,
-      phoneNumber: body.phoneNumber,
+      phoneNumber,
       code: body.code,
       now: new Date(),
     });

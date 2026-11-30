@@ -5,7 +5,8 @@ import type { AccessTokenService } from "@application/ports/AccessTokenService.j
 import type { OtpVerificationService } from "@application/ports/OtpVerificationService.js";
 import { CreateSession } from "@application/session/CreateSession.js";
 
-import { Customer } from "@domain";
+import { Customer, PhoneNumber } from "@domain";
+import { ErrorCode } from "@shared";
 
 import { UlidIdentifierGenerator } from "@infrastructure/identity/UlidIdentifierGenerator.js";
 
@@ -26,9 +27,12 @@ describe("AuthenticateCustomer", () => {
       const customerRepository = new InMemoryCustomerRepository();
       const sessionRepository = new InMemorySessionRepository();
 
+      const verifiedPhones: PhoneNumber[] = [];
+
       const otpVerificationService: OtpVerificationService = {
         verify: async (phoneNumber, code) => {
-          return phoneNumber === "254712345678" && code === "123456";
+          verifiedPhones.push(phoneNumber);
+          return phoneNumber.value === "254712345678" && code === "123456";
         },
       };
 
@@ -71,11 +75,13 @@ describe("AuthenticateCustomer", () => {
       );
 
       const result = await authenticateCustomer.execute({
-        phoneNumber: customer.phoneNumber,
+        phoneNumber: "0712345678",
         verificationCode: "123456",
         sessionExpiresAt,
       });
 
+      expect(verifiedPhones).toHaveLength(1);
+      expect(verifiedPhones[0]?.value).toBe(customer.phoneNumber);
       expect(result.customer.id).toBe(customer.id);
       expect(result.customer.phoneNumber).toBe(customer.phoneNumber);
 
@@ -190,5 +196,87 @@ describe("AuthenticateCustomer", () => {
         sessionExpiresAt,
       }),
     ).rejects.toThrow("Customer not found.");
+  });
+
+  it.each(["0712345678", "+254712345678", "254712345678"])(
+    "should use one canonical identity for OTP verification and Customer lookup (%s)",
+    async (phoneNumber) => {
+      const customerRepository = new InMemoryCustomerRepository();
+      const sessionRepository = new InMemorySessionRepository();
+      const customer = Customer.create({
+        id: "customer-canonical",
+        phoneNumber: "254712345678",
+      });
+      await customerRepository.save(customer);
+
+      const findByPhoneNumber = vi.spyOn(customerRepository, "findByPhoneNumber");
+      const verifiedNumbers: PhoneNumber[] = [];
+      const otpVerificationService: OtpVerificationService = {
+        verify: async (value) => {
+          verifiedNumbers.push(value);
+          return true;
+        },
+      };
+      const issue = vi.fn(async () => "access-token");
+      const tokenService: AccessTokenService = {
+        issue,
+        verify: async () => ({
+          customerId: customer.id,
+          sessionId: "session-001",
+        }),
+      };
+      const useCase = new AuthenticateCustomer(
+        customerRepository,
+        otpVerificationService,
+        new CreateSession(sessionRepository, new UlidIdentifierGenerator()),
+        tokenService,
+      );
+
+      await useCase.execute({
+        phoneNumber,
+        verificationCode: "123456",
+        sessionExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      });
+
+      expect(verifiedNumbers[0]?.value).toBe(customer.phoneNumber);
+      expect(findByPhoneNumber).toHaveBeenCalledWith(customer.phoneNumber);
+    },
+  );
+
+  it("should reject malformed input before OTP verification or side effects", async () => {
+    const customerRepository = new InMemoryCustomerRepository();
+    const lookup = vi.spyOn(customerRepository, "findByPhoneNumber");
+    const sessionRepository = new InMemorySessionRepository();
+    const verify = vi.fn(async () => true);
+    const otpVerificationService: OtpVerificationService = { verify };
+    const issue = vi.fn(async () => "access-token");
+    const accessTokenService: AccessTokenService = {
+      issue,
+      verify: async () => ({
+        customerId: "customer-001",
+        sessionId: "session-001",
+      }),
+    };
+    const useCase = new AuthenticateCustomer(
+      customerRepository,
+      otpVerificationService,
+      new CreateSession(sessionRepository, new UlidIdentifierGenerator()),
+      accessTokenService,
+    );
+
+    await expect(
+      useCase.execute({
+        phoneNumber: "not-a-phone",
+        verificationCode: "123456",
+        sessionExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.PHONE_NUMBER_INVALID,
+    });
+
+    expect(verify).not.toHaveBeenCalled();
+    expect(lookup).not.toHaveBeenCalled();
+    await expect(sessionRepository.findAll()).resolves.toHaveLength(0);
+    expect(issue).not.toHaveBeenCalled();
   });
 });
